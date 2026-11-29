@@ -8,7 +8,7 @@
    2VU (#mainPanel.m2) と 4VU (#mainPanel.m4) で、置き場所と大きさを切り替える。
    2VU は案E。VU が左のとき (#mainPanel.vl) は左右を反対にする (L と R、M と S の順はそのまま) */
 body { background-color: #050505; margin: 0; height: 100vh; font-family: Arial, Helvetica, sans-serif; color: #ddd; overflow-x: hidden; }
-#mainPanel { position: relative; width: 1440px; height: 900px; transform-origin: top center; margin: 0 auto; }
+#mainPanel { position: relative; width: 1440px; height: 900px; transform-origin: 0 0; margin: 0; }
 #mainPanel * { box-sizing: border-box; }
 .abs { position: absolute; }
 .panel { position: absolute; background: #1a1a1a; border: 2px solid #333; border-radius: 12px; }
@@ -258,8 +258,10 @@ function fitScreen(){
     const scale =
         Math.min(scaleX, scaleY) * FIT_RATIO;
 
+    // 画面の真ん中に置く (枠の幅 1440 より画面がせまいときも、左右がはみ出さないように)
+    const left = Math.max(0, (fitW - rect.width * scale) / 2);
     panel.style.transform =
-        `scale(${scale})`;
+        `translate(${left}px, 0) scale(${scale})`;
 
     scopeResize();
 }
