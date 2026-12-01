@@ -1368,7 +1368,7 @@ loudProc.connect(audioCtx.destination);   // 動かすためにつなぐ。音�
     const anaMid = audioCtx.createAnalyser(), anaSide = audioCtx.createAnalyser();
     anaMid.fftSize = anaSide.fftSize = 1024;
     scopeMid.connect(anaMid); scopeSide.connect(anaSide);
-    const bufMid = new Float32Array(1024), bufSide = new Float32Array(1024);
+    const bufMid = new Float32Array(1024), bufSide = new Float32Array(1024), bufChk = new Float32Array(1024);
     let scopeLastT = 0;
 
     const bufL = new Float32Array(32768), bufR = new Float32Array(32768);
@@ -1546,8 +1546,15 @@ vuCarry -= Math.floor(vuCarry);
 
         if (vuNow - scopeLastT >= 1000 / SCOPE_FPS * 0.85) {
             scopeLastT = vuNow;
-            anaMid.getFloatTimeDomainData(bufMid);
-            anaSide.getFloatTimeDomainData(bufSide);
+            // 縦 (L+R) と横 (R-L) は別々の読み取り口から読むので、2つを読むあいだに音が進むと、
+            // 時間のずれた2つを組み合わせてしまい、L だけの音などでも一瞬パッと散って見える。
+            // 読んだあとにもう一度縦を読んで、変わっていなければ (音が進んでいなければ) そのまま使う。変わっていたら読み直す
+            for (let t = 0; t < 4; t++) {
+                anaMid.getFloatTimeDomainData(bufMid);
+                anaSide.getFloatTimeDomainData(bufSide);
+                anaMid.getFloatTimeDomainData(bufChk);
+                if (bufChk[0] === bufMid[0] && bufChk[511] === bufMid[511] && bufChk[1023] === bufMid[1023]) break;
+            }
 
             scopeCtx.setTransform(SCOPE_RES, 0, 0, SCOPE_RES, 0, 0);
             scopeCtx.fillStyle = "rgba(0, 10, 0, " + SCOPE_FADE + ")"; scopeCtx.fillRect(0, 0, 220, 220);
